@@ -1,0 +1,14 @@
+{% extends "@layouts/main.twig" %}
+
+{% block title %}Пример — alarm tickets{% endblock %}
+
+{% block body %}
+  <p class="text-sm font-medium text-stone-500">Example page</p>
+  <h1 class="mt-2 text-3xl font-semibold tracking-tight">Пример страницы</h1>
+  <p class="mt-4 leading-7 text-stone-700">
+    Короткий каркас: общий layout, одна таблица стилей и ссылка на вторую страницу.
+  </p>
+  <a href="{{ href_root }}lorem/" class="mt-8 inline-block rounded-md bg-stone-900 px-4 py-2 text-sm text-white">
+    Lorem ipsum
+  </a>
+{% endblock %}
