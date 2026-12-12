@@ -1,0 +1,133 @@
+{% extends "@layouts/alarm.twig" %}
+
+{% block title %}Аналитика — Alarm Tickets{% endblock %}
+
+{% block content %}
+  <a href="{{ href_root }}organizer/"
+     class="mt-5 inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-wide text-white/75 uppercase hover:text-[#ff5055] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055]">
+    <span aria-hidden="true">←</span> Панель организатора
+  </a>
+
+  <header class="flex flex-wrap items-end justify-between gap-5 pt-4 pb-6 sm:pt-8 sm:pb-8">
+    <h1 class="text-[clamp(2rem,8vw,5.5rem)] leading-none font-black tracking-[-0.07em] uppercase">Аналитика<span class="text-[#ff5055]">.</span></h1>
+    <label class="w-full text-sm font-semibold sm:w-48">
+      Период заказов
+      <select id="analytics-period" disabled class="mt-1 block min-h-11 w-full border border-white/25 bg-[#191a18] px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">
+        <option value="all">Всё время</option>
+        <option value="7">Последние 7 дней</option>
+        <option value="30">Последние 30 дней</option>
+      </select>
+    </label>
+  </header>
+
+  <section aria-labelledby="analytics-sales-title" class="border-t-2 border-[#ff5055] pt-5">
+    <h2 id="analytics-sales-title" class="sr-only">Демопродажи</h2>
+    <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="min-w-0 border border-white/15 bg-[#191a18] p-3 sm:p-5">
+        <dt class="text-sm text-white/75">Сумма заказов</dt>
+        <dd id="analytics-revenue" class="mt-2 text-[clamp(1.05rem,3vw,2.25rem)] font-black text-[#ff8a8e] [overflow-wrap:anywhere]">—</dd>
+      </div>
+      <div class="min-w-0 border border-white/15 bg-[#191a18] p-3 sm:p-5">
+        <dt class="text-sm text-white/75">Демозаказы</dt>
+        <dd id="analytics-orders" class="mt-2 text-[clamp(1.05rem,3vw,2.25rem)] font-black">—</dd>
+      </div>
+      <div class="min-w-0 border border-white/15 bg-[#191a18] p-3 sm:p-5">
+        <dt class="text-sm text-white/75">Билеты в заказах</dt>
+        <dd id="analytics-tickets" class="mt-2 text-[clamp(1.05rem,3vw,2.25rem)] font-black">—</dd>
+      </div>
+      <div class="min-w-0 border border-white/15 bg-[#191a18] p-3 sm:p-5">
+        <dt class="text-sm text-white/75">Средний чек</dt>
+        <dd id="analytics-average" class="mt-2 text-[clamp(1.05rem,3vw,2.25rem)] font-black [overflow-wrap:anywhere]">—</dd>
+      </div>
+    </dl>
+    <p class="mt-3 text-sm text-white/70">По сохранённым демозаказам в этом браузере.</p>
+    <p id="analytics-legacy" hidden class="mt-1 text-sm text-white/70"></p>
+  </section>
+
+  <div class="mt-7 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <section aria-labelledby="analytics-trend-title" class="min-w-0 border border-white/15 bg-[#191a18] p-4 sm:p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="analytics-trend-title" class="text-xl font-black">Динамика демопродаж</h2>
+          <p id="analytics-trend-caption" class="mt-1 text-sm text-white/70"></p>
+        </div>
+        <label class="text-sm font-semibold">
+          <span class="sr-only">Показатель графика</span>
+          <select id="analytics-metric" class="min-h-11 border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">
+            <option value="revenue">Сумма заказов</option>
+            <option value="orders">Демозаказы</option>
+            <option value="tickets">Билеты</option>
+          </select>
+        </label>
+      </div>
+      <div id="analytics-plot" hidden class="mt-5">
+        <div aria-hidden="true" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs text-white/75 sm:gap-x-3">
+          <div class="relative flex h-44 flex-col items-end justify-between tabular-nums sm:h-56">
+            <span id="analytics-scale-max"></span>
+            <span id="analytics-scale-zero"></span>
+          </div>
+          <div class="relative h-44 border-y border-white/20 sm:h-56">
+            <div class="absolute inset-x-0 top-1/2 border-t border-white/15"></div>
+            <div id="analytics-bars" class="relative flex h-full items-end justify-center gap-px px-1 sm:gap-1"></div>
+          </div>
+          <div id="analytics-axis" class="col-start-2 mt-2 flex flex-wrap justify-between gap-x-2 gap-y-1"></div>
+        </div>
+        <details class="mt-4 border-t border-white/15 pt-3 text-sm">
+          <summary class="cursor-pointer font-semibold text-white/80 hover:text-white">Значения графика</summary>
+          <ol id="analytics-trend-values" class="mt-2 max-h-56 divide-y divide-white/15 overflow-y-auto"></ol>
+        </details>
+      </div>
+      <p id="analytics-trend-empty" hidden class="mt-4 text-sm text-white/70">За выбранный период демозаказов нет.</p>
+    </section>
+
+    <section aria-labelledby="analytics-occupancy-title" class="min-w-0 border border-white/15 bg-[#191a18] p-4 sm:p-5">
+      <h2 id="analytics-occupancy-title" class="text-xl font-black">Заполняемость событий</h2>
+      <p class="mt-1 text-sm text-white/70">Продано от лимита за всё время</p>
+      <ul id="analytics-occupancy" class="mt-5 space-y-4"></ul>
+      <p id="analytics-occupancy-empty" hidden class="mt-4 text-sm text-white/70">Событий пока нет.</p>
+    </section>
+
+    <section aria-labelledby="analytics-events-title" class="min-w-0 border border-white/15 bg-[#191a18] p-4 sm:p-5 lg:col-span-2">
+      <h2 id="analytics-events-title" class="text-xl font-black">По событиям</h2>
+      <table class="mt-4 w-full table-fixed text-left text-sm">
+        <thead class="border-b border-white/20 text-xs text-white/75">
+          <tr>
+            <th scope="col" class="w-[35%] pb-2 pr-2 font-normal sm:w-[42%]">Событие</th>
+            <th scope="col" class="pb-2 pr-2 text-right font-normal">Заказы</th>
+            <th scope="col" class="pb-2 pr-2 text-right font-normal">Билеты</th>
+            <th scope="col" class="w-[25%] pb-2 text-right font-normal">Сумма</th>
+          </tr>
+        </thead>
+        <tbody id="analytics-event-rows" class="divide-y divide-white/15"></tbody>
+      </table>
+      <p id="analytics-events-empty" hidden class="mt-4 text-sm text-white/70">Нет событий с демозаказами за этот период.</p>
+    </section>
+  </div>
+
+  <template id="analytics-value-template">
+    <li class="flex justify-between gap-2 py-2">
+      <span data-field="date" class="text-white/75"></span>
+      <span data-field="value" class="font-semibold tabular-nums"></span>
+    </li>
+  </template>
+  <template id="analytics-occupancy-template">
+    <li>
+      <div class="flex items-baseline justify-between gap-2 text-sm">
+        <span data-field="name" class="min-w-0 font-semibold [overflow-wrap:anywhere]"></span>
+        <span data-field="capacity" class="shrink-0 text-white/75 tabular-nums"></span>
+      </div>
+      <div class="mt-2 h-2 overflow-hidden bg-white/10" aria-hidden="true">
+        <div data-field="bar" class="h-full bg-[#ff5055]"></div>
+      </div>
+    </li>
+  </template>
+  <template id="analytics-event-template">
+    <tr>
+      <th data-field="name" scope="row" class="py-3 pr-2 font-semibold [overflow-wrap:anywhere]"></th>
+      <td data-field="orders" class="py-3 pr-2 text-right tabular-nums"></td>
+      <td data-field="tickets" class="py-3 pr-2 text-right tabular-nums"></td>
+      <td data-field="revenue" class="py-3 text-right font-semibold tabular-nums text-[#ff8a8e] [overflow-wrap:anywhere]"></td>
+    </tr>
+  </template>
+  <script type="module" src="{{ href_root }}src/organizer-analytics.js"></script>
+{% endblock %}

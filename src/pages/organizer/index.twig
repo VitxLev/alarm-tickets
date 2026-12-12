@@ -13,10 +13,14 @@
       <p class="mb-2 font-mono text-xs tracking-wider text-[#ff5055] uppercase">Панель организатора</p>
       <h1 class="text-[clamp(2.25rem,8vw,5.5rem)] leading-none font-black tracking-[-0.07em] uppercase">События<span class="text-[#ff5055]">.</span></h1>
     </div>
-    <button id="new-event" type="button" aria-haspopup="dialog" disabled
-            class="min-h-11 cursor-pointer bg-[#ff5055] px-4 font-bold text-black hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055] disabled:opacity-50">
-      <span aria-hidden="true">+</span> Новое событие
-    </button>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{{ href_root }}organizer/analytics/"
+         class="inline-flex min-h-11 items-center border border-white/25 px-4 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">Аналитика</a>
+      <button id="new-event" type="button" aria-haspopup="dialog" disabled
+              class="min-h-11 cursor-pointer bg-[#ff5055] px-4 font-bold text-black hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055] disabled:opacity-50">
+        <span aria-hidden="true">+</span> Новое событие
+      </button>
+    </div>
   </header>
 
   <section class="border-t-2 border-[#ff5055] pt-5" aria-labelledby="organizer-list-title">
