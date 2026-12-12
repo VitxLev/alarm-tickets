@@ -1,4 +1,5 @@
 import { readEvents, watchEvents } from './event-store.js'
+import { orderTotal } from './ticket-options.js'
 import { formatTicketPrice } from './ticket-price.js'
 
 const period = document.getElementById('analytics-period')
@@ -48,7 +49,7 @@ function renderAnalytics() {
       const date = new Date(order.createdAt)
       if (date.getTime() < start || date.getTime() >= end) continue
 
-      const amount = order.quantity * order.unitPriceKopecks
+      const amount = orderTotal(order)
       const day = startOfDay(date)
       const dayTotals = byDay.get(day) ?? emptyTotals()
       dayTotals.orders += 1

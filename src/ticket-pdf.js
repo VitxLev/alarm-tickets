@@ -31,15 +31,24 @@ export function createTicketPdf(ticket, qr) {
 
   context.font = 'bold 28px sans-serif'
   context.fillText(ticket.summary, 64, 466, 872)
+  if (ticket.places) {
+    context.font = '26px sans-serif'
+    context.fillText(ticket.places, 64, 500, 872)
+  }
+  if (ticket.meetDetails) {
+    context.font = '26px sans-serif'
+    context.fillText(ticket.meetDetails, 64, 532, 872)
+  }
 
+  const offset = ticket.meetDetails ? 30 : 0
   context.fillStyle = '#dad7d7'
-  context.fillRect(64, 516, 872, 2)
+  context.fillRect(64, 516 + offset, 872, 2)
 
-  context.drawImage(qr, (canvas.width - qr.width) / 2, 548)
+  context.drawImage(qr, (canvas.width - qr.width) / 2, 548 + offset)
   context.textAlign = 'center'
   context.fillStyle = '#100f10'
   context.font = '26px monospace'
-  context.fillText(ticket.code, 500, 954)
+  context.fillText(ticket.code, 500, 954 + offset)
 
   const pdf = new jsPDF({ unit: 'mm', format: [150, 156], compress: true })
   pdf.setProperties({ title: 'Alarm Tickets – ' + ticket.eventName })

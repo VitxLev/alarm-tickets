@@ -1,13 +1,11 @@
 import { formatTicketPrice } from './ticket-price.js'
+import { orderSeats, seatLabel } from './hall-seats.js'
+import { orderTotal } from './ticket-options.js'
 
 const dialog = document.getElementById('event-orders')
 const list = document.getElementById('order-history-list')
 const template = document.getElementById('order-history-row')
 const orderDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
-
-function orderTotal(order) {
-  return order.quantity * order.unitPriceKopecks
-}
 
 export function summarizeOrders(event) {
   const recorded = event.demoOrders.reduce((sum, order) => sum + order.quantity, 0)
@@ -35,9 +33,15 @@ function renderHistory(event) {
     date.dateTime = order.createdAt
     date.textContent = orderDate.format(new Date(order.createdAt))
     row.querySelector('[data-order="code"]').textContent = 'ALARM-DEMO:' + order.id
+    const seats = orderSeats(order)
+    const seatDetails = row.querySelector('[data-order="seats"]')
+    seatDetails.hidden = !seats.length
+    seatDetails.textContent = seats.length ? seatLabel(seats) : ''
     row.querySelector('[data-order="total"]').textContent = formatTicketPrice(orderTotal(order))
     row.querySelector('[data-order="quantity"]').textContent =
-      order.quantity + ' × ' + formatTicketPrice(order.unitPriceKopecks)
+      Array.isArray(order.lines) && order.lines.length
+        ? order.lines.map(line => line.name + ': ' + line.quantity + ' × ' + formatTicketPrice(line.unitPriceKopecks)).join('\n')
+        : order.quantity + ' × ' + formatTicketPrice(order.unitPriceKopecks)
     return row
   }))
 }
