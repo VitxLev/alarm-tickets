@@ -1,7 +1,7 @@
-import QRCode from 'qrcode'
 import { getCurrentEvent, mountEventPage } from './event-page.js'
 import { changeEvents, EventChangeError, ticketsRemaining } from './event-store.js'
 import { formatTicketPrice } from './ticket-price.js'
+import { drawTicketQr } from './ticket-qr.js'
 
 const dialog = document.getElementById('ticket-demo')
 const buyButton = document.getElementById('buy-ticket')
@@ -95,7 +95,7 @@ form.addEventListener('submit', async (event) => {
 
   try {
     try {
-      await QRCode.toCanvas(qr, code, { scale: 10, margin: 4 })
+      drawTicketQr(qr, code)
     } catch {
       throw new EventChangeError('Не удалось создать QR-код. Попробуйте подтвердить заказ ещё раз.')
     }
