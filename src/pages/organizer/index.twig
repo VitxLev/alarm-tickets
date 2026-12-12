@@ -1,0 +1,146 @@
+{% extends "@layouts/alarm.twig" %}
+
+{% block title %}Панель организатора — Alarm Tickets{% endblock %}
+
+{% block content %}
+  <a href="{{ href_root }}"
+     class="mt-5 inline-flex min-h-11 items-center gap-2 font-mono text-xs tracking-wide text-white/75 uppercase hover:text-[#ff5055] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055]">
+    <span aria-hidden="true">←</span> Вся афиша
+  </a>
+
+  <header class="flex flex-wrap items-end justify-between gap-5 pt-4 pb-6 sm:pt-8 sm:pb-8">
+    <div class="min-w-0">
+      <p class="mb-2 font-mono text-xs tracking-wider text-[#ff5055] uppercase">Панель организатора</p>
+      <h1 class="text-[clamp(2.25rem,8vw,5.5rem)] leading-none font-black tracking-[-0.07em] uppercase">События<span class="text-[#ff5055]">.</span></h1>
+    </div>
+    <button id="new-event" type="button" aria-haspopup="dialog" disabled
+            class="min-h-11 cursor-pointer bg-[#ff5055] px-4 font-bold text-black hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055] disabled:opacity-50">
+      <span aria-hidden="true">+</span> Новое событие
+    </button>
+  </header>
+
+  <section class="border-t-2 border-[#ff5055] pt-5" aria-labelledby="organizer-list-title">
+    <h2 class="sr-only" id="organizer-list-title">Список событий</h2>
+    <p class="text-sm text-white/75">Опубликованные события видны в афише этого браузера. Черновики видны только в панели.</p>
+    <dl class="mt-5 grid grid-cols-3 divide-x divide-white/15 border border-white/15 bg-[#191a18]">
+      <div class="min-w-0 px-2 py-3 sm:px-5"><dt class="text-xs text-white/75 sm:text-sm">Всего</dt><dd id="event-count" class="mt-1 text-2xl font-black">—</dd></div>
+      <div class="min-w-0 px-2 py-3 sm:px-5"><dt class="text-xs text-white/75 sm:text-sm">Опубликовано</dt><dd id="published-count" class="mt-1 text-2xl font-black text-[#ff5055]">—</dd></div>
+      <div class="min-w-0 px-2 py-3 sm:px-5"><dt class="text-xs text-white/75 sm:text-sm">Черновики</dt><dd id="draft-count" class="mt-1 text-2xl font-black">—</dd></div>
+    </dl>
+    <p id="organizer-status" role="status" class="my-3 text-sm text-white/80"></p>
+    <ul id="organizer-events" class="grid gap-3"></ul>
+  </section>
+
+  <template id="organizer-row">
+    <li class="grid gap-4 border border-white/15 bg-[#191a18] p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
+      <div class="min-w-0">
+        <p data-field="status" class="mb-1 inline-block border border-white/25 px-2 py-0.5 font-mono text-[0.625rem] tracking-wider text-white/80 uppercase"></p>
+        <h3 data-field="name" class="text-xl font-black [overflow-wrap:anywhere]"></h3>
+        <p data-field="details" class="mt-1 text-sm text-white/75 [overflow-wrap:anywhere]"></p>
+        <p data-field="availability" class="mt-1 text-sm text-white/75"></p>
+        <p data-field="sales" class="mt-2 text-sm font-semibold"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" aria-haspopup="dialog" data-action="orders"
+                class="min-h-11 cursor-pointer border border-white/25 px-3 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">Демозаказы</button>
+        <button type="button" aria-haspopup="dialog" data-action="edit"
+                class="min-h-11 cursor-pointer border border-white/25 px-3 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">Изменить</button>
+        <button type="button" data-action="toggle"
+                class="min-h-11 cursor-pointer border border-[#ff5055]/55 px-3 text-sm font-semibold text-[#ff8a8e] hover:border-[#ff5055] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]"></button>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="event-orders" aria-labelledby="order-history-title"
+          class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto border border-white/20 border-t-2 border-t-[#ff5055] bg-[#191a18] p-5 text-[#f2f1e9] backdrop:bg-black/75 sm:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="order-history-title" class="text-2xl font-black">Демозаказы</h2>
+        <p id="order-history-event" class="mt-1 text-sm font-semibold text-white/75 [overflow-wrap:anywhere]"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" autofocus
+                class="min-h-11 cursor-pointer border border-white/25 px-4 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">Закрыть</button>
+      </form>
+    </div>
+    <dl class="mt-5 grid grid-cols-2 divide-x divide-white/15 border border-white/15 bg-[#100f10]">
+      <div class="min-w-0 p-3">
+        <dt class="text-xs text-white/75 sm:text-sm">Билетов продано</dt>
+        <dd id="order-history-sold" class="mt-1 text-xl font-black"></dd>
+      </div>
+      <div class="min-w-0 p-3">
+        <dt class="text-xs text-white/75 sm:text-sm">Сумма по заказам</dt>
+        <dd id="order-history-total" class="mt-1 text-xl font-black text-[#ff8a8e] [overflow-wrap:anywhere]"></dd>
+      </div>
+    </dl>
+    <p id="order-history-legacy" hidden class="mt-3 text-sm text-white/75"></p>
+    <p id="order-history-empty" hidden class="mt-5 text-sm text-white/75">Сохранённых демозаказов пока нет.</p>
+    <ol id="order-history-list" class="mt-4 divide-y divide-white/15"></ol>
+  </dialog>
+
+  <template id="order-history-row">
+    <li class="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+      <div class="min-w-0">
+        <time data-order="date" class="font-semibold"></time>
+        <p data-order="code" class="mt-1 font-mono text-xs text-white/75 [overflow-wrap:anywhere]"></p>
+      </div>
+      <div>
+        <p data-order="total" class="font-bold text-[#ff8a8e]"></p>
+        <p data-order="quantity" class="mt-1 text-xs text-white/75"></p>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="event-editor" aria-labelledby="editor-title" data-root="{{ href_root }}"
+          class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border border-white/20 border-t-2 border-t-[#ff5055] bg-[#191a18] p-5 text-[#f2f1e9] backdrop:bg-black/75 sm:p-6">
+    <h2 id="editor-title" class="text-2xl font-black"></h2>
+    <form id="event-form" method="dialog" class="mt-5 space-y-4">
+      <label class="block text-sm font-semibold">
+        Название
+        <input name="name" required maxlength="100" autofocus
+               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+      </label>
+      <label class="block text-sm font-semibold">
+        Дата и время
+        <input name="date" required maxlength="80" placeholder="Например, 27 сентября · 18:00"
+               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+      </label>
+      <label class="block text-sm font-semibold">
+        Площадка
+        <input name="venue" required maxlength="100"
+               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+      </label>
+      <label class="block text-sm font-semibold">
+        Цена билета, ₽
+        <input name="ticketPrice" type="number" inputmode="decimal" required min="0" max="99999999.99" step="0.01"
+               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+      </label>
+      <label class="block text-sm font-semibold">
+        Лимит билетов
+        <input name="ticketLimit" type="number" inputmode="numeric" required min="0" step="1"
+               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+      </label>
+      <div>
+        <label for="event-poster-upload" class="block text-sm font-semibold">Постер</label>
+        <input id="event-poster-upload" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="poster-help"
+               class="mt-1 block min-h-11 w-full cursor-pointer rounded-none border border-white/25 bg-[#100f10] text-sm text-white/80 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-white/10 file:px-3 file:font-semibold file:text-white focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+        <p id="poster-help" class="mt-1 text-xs text-white/75">JPG, PNG или WebP до 10 МБ.</p>
+        <p id="poster-status" role="status" class="mt-1 text-xs text-white/75"></p>
+        <div id="poster-preview" hidden class="mt-3 flex flex-wrap items-start gap-3">
+          <img id="poster-preview-image" alt="Предпросмотр постера" class="max-h-40 max-w-full border border-white/20 object-contain">
+          <button id="remove-poster" type="button" hidden
+                  class="min-h-11 cursor-pointer border border-white/25 px-3 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-[#ff5055]">Убрать загруженный постер</button>
+        </div>
+      </div>
+      <p id="editor-error" role="alert" hidden class="text-sm text-[#ff8a8e]"></p>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" id="save-event"
+                class="min-h-11 cursor-pointer bg-[#ff5055] px-4 font-bold text-black hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055] disabled:opacity-50">Сохранить</button>
+        <button id="cancel-event-edit" type="button"
+                class="min-h-11 cursor-pointer border border-white/25 px-4 text-sm font-semibold hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055]">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="{{ href_root }}src/organizer.js"></script>
+{% endblock %}

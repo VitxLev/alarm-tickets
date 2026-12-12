@@ -1,14 +1,54 @@
-{% extends "@layouts/main.twig" %}
+{% extends "@layouts/alarm.twig" %}
 
-{% block title %}Пример — alarm tickets{% endblock %}
+{% block title %}Афиша — Alarm Tickets{% endblock %}
 
-{% block body %}
-  <p class="text-sm font-medium text-stone-500">Example page</p>
-  <h1 class="mt-2 text-3xl font-semibold tracking-tight">Пример страницы</h1>
-  <p class="mt-4 leading-7 text-stone-700">
-    Короткий каркас: общий layout, одна таблица стилей и ссылка на вторую страницу.
-  </p>
-  <a href="{{ href_root }}lorem/" class="mt-8 inline-block rounded-md bg-stone-900 px-4 py-2 text-sm text-white">
-    Lorem ipsum
-  </a>
+{% block content %}
+  <section aria-labelledby="schedule-title">
+    <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10 pb-7 sm:pt-14 sm:pb-9 lg:pt-16">
+      <h1 id="schedule-title" class="text-[clamp(3.5rem,12vw,9rem)] leading-[0.83] font-black tracking-[-0.085em] uppercase">Афиша<span class="text-[#ff5055]">.</span></h1>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 sm:pb-1">
+        <p class="font-mono text-xs tracking-wider text-white/65 uppercase sm:text-sm">Концерты и вечеринки</p>
+        <a href="{{ href_root }}organizer/" class="text-sm font-semibold text-white/80 underline decoration-white/35 underline-offset-4 hover:text-[#ff5055] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff5055]">Организатору <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+
+    <ul id="schedule-events" data-root="{{ href_root }}"
+        class="grid grid-cols-1 gap-x-5 gap-y-7 border-t-2 border-[#ff5055] pt-5 sm:grid-cols-2 lg:grid-cols-3"></ul>
+    <p id="schedule-empty" hidden class="py-6 text-sm text-white/75">В афише пока нет опубликованных событий.</p>
+    <noscript><p class="py-6 text-sm text-white/75">Для просмотра афиши включите JavaScript.</p></noscript>
+  </section>
+
+  <template id="schedule-card">
+    <li class="min-w-0">
+      <article class="relative flex h-full flex-col border border-white/15 bg-[#191a18] hover:border-[#ff5055] focus-within:border-[#ff5055]">
+        <div class="bg-[#080908] sm:aspect-[4/5]">
+          <img data-field="poster" alt="" hidden class="block h-auto w-full sm:h-full sm:object-contain">
+          <div data-field="placeholder" hidden aria-hidden="true"
+               class="grid aspect-video place-items-center bg-[radial-gradient(ellipse_at_center,#562025,#080908_75%)] px-5 text-center text-3xl font-black tracking-tight text-[#ff8a8e] [overflow-wrap:anywhere] sm:aspect-auto sm:h-full"></div>
+        </div>
+        <div class="flex flex-1 flex-col border-t border-white/15 p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 font-mono text-xs tracking-wide uppercase">
+            <p data-field="date" class="font-bold text-[#ff5055] [overflow-wrap:anywhere]"></p>
+            <p data-field="age" hidden class="border border-white/25 px-1.5 py-0.5 text-white/75"></p>
+          </div>
+          <h2 data-field="name" class="mt-2 text-2xl leading-tight font-black tracking-tight [overflow-wrap:anywhere] sm:text-3xl"></h2>
+          <p data-field="kind" hidden class="mt-1 text-sm text-white/65"></p>
+          <div class="mt-auto pt-4">
+            <div class="flex items-center justify-between gap-3 border-t border-white/15 pt-3">
+              <div class="min-w-0 [overflow-wrap:anywhere]">
+                <p data-field="venue" class="text-sm font-semibold"></p>
+                <p data-field="address" hidden class="mt-1 text-sm text-white/65"></p>
+                <p data-field="price" class="mt-2 text-sm font-bold text-[#ff8a8e]"></p>
+              </div>
+              <a data-field="link"
+                 class="grid size-11 shrink-0 place-items-center bg-[#ff5055] text-xl text-black transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5055] after:absolute after:inset-0 after:content-['']">
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    </li>
+  </template>
+  <script type="module" src="{{ href_root }}src/schedule.js"></script>
 {% endblock %}
