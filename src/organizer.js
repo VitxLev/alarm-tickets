@@ -1,6 +1,7 @@
-import { changeEvents, defaultTicketLimit, EventChangeError, eventPoster, readEvents, ticketsRemaining, watchEvents } from './event-store.js'
+import { changeEvents, defaultTicketLimit, EventChangeError, eventPoster, readEvents, watchEvents } from './event-store.js'
 import { openOrderHistory, refreshOrderHistory, summarizeOrders } from './organizer-orders.js'
 import { preparePoster } from './poster-upload.js'
+import { admissionPrice, availableAdmissionCount, ticketCategories, ticketOffers } from './ticket-options.js'
 import { defaultPriceKopecks, formatTicketPrice, isTicketPrice } from './ticket-price.js'
 
 const list = document.getElementById('organizer-events')
@@ -33,9 +34,9 @@ function renderEvents() {
     row.querySelector('[data-field="status"]').textContent = event.published ? 'Опубликовано' : 'Черновик'
     row.querySelector('[data-field="name"]').textContent = event.name
     row.querySelector('[data-field="details"]').textContent =
-      [event.date, event.venue, formatTicketPrice(event.priceKopecks) + ' за билет'].join(' · ')
+      [event.date, event.venue, 'от ' + formatTicketPrice(admissionPrice(event))].join(' · ')
     row.querySelector('[data-field="availability"]').textContent =
-      'Осталось: ' + ticketsRemaining(event) + ' из ' + event.ticketLimit
+      'Доступно входных билетов: ' + availableAdmissionCount(event) + ' · общий лимит: ' + event.ticketLimit
     row.querySelector('[data-field="sales"]').textContent =
       'Продано: ' + event.ticketsSold + ' · Сумма по заказам: ' + summarizeOrders(event).totalLabel
 
@@ -84,10 +85,32 @@ function openEditor(event) {
   if (event) {
     for (const field of ['name', 'date', 'venue']) form.elements.namedItem(field).value = event[field]
   }
-  form.elements.namedItem('ticketPrice').value = (event?.priceKopecks ?? defaultPriceKopecks) / 100
   form.elements.namedItem('ticketLimit').value = event?.ticketLimit ?? defaultTicketLimit
+  renderTicketCategories(event ?? { priceKopecks: defaultPriceKopecks, ticketLimit: defaultTicketLimit, demoOrders: [] })
   updatePosterPreview()
   dialog.showModal()
+}
+
+function renderTicketCategories(event) {
+  const offers = ticketOffers(event)
+  const template = document.getElementById('event-ticket-category')
+  document.getElementById('event-ticket-categories').replaceChildren(...ticketCategories.map(category => {
+    const offer = offers[category.id]
+    const row = template.content.firstElementChild.cloneNode(true)
+    row.querySelector('[data-category-name]').textContent = category.name
+    row.querySelector('[data-category-sold]').textContent =
+      'Продано: ' + offer.sold + (category.rows ? ' · мест на схеме: ' + offer.capacity : '')
+    const price = row.querySelector('[data-category-price]')
+    price.name = category.id + '-price'
+    price.setAttribute('aria-label', category.name + ': цена, ₽')
+    price.value = offer.priceKopecks / 100
+    const limit = row.querySelector('[data-category-limit]')
+    limit.name = category.id + '-limit'
+    limit.setAttribute('aria-label', category.name + ': лимит')
+    if (category.rows) limit.max = offer.capacity
+    limit.value = offer.limit
+    return row
+  }))
 }
 
 function updatePosterPreview() {
@@ -178,17 +201,9 @@ form.addEventListener('submit', async submit => {
   const name = fields.get('name').trim()
   const date = fields.get('date').trim()
   const venue = fields.get('venue').trim()
-  const price = fields.get('ticketPrice')
 
   if (!name || !date || !venue) {
     error.textContent = 'Заполните название, дату и площадку.'
-    error.hidden = false
-    return
-  }
-
-  const priceKopecks = Math.round(Number(price) * 100)
-  if (price === '' || !form.elements.namedItem('ticketPrice').validity.valid || !isTicketPrice(priceKopecks)) {
-    error.textContent = 'Укажите цену в рублях и копейках, не меньше нуля.'
     error.hidden = false
     return
   }
@@ -199,6 +214,20 @@ form.addEventListener('submit', async submit => {
     error.textContent = 'Укажите целое количество билетов, не меньше нуля.'
     error.hidden = false
     return
+  }
+  const categories = {}
+  for (const category of ticketCategories) {
+    const price = fields.get(category.id + '-price')
+    const limit = fields.get(category.id + '-limit')
+    const priceKopecks = Math.round(Number(price) * 100)
+    const count = Number(limit)
+    if (price === '' || !isTicketPrice(priceKopecks) || limit === '' || !Number.isSafeInteger(count) ||
+        !form.elements.namedItem(category.id + '-limit').validity.valid) {
+      error.textContent = 'Проверьте цену и лимит категории «' + category.name + '».'
+      error.hidden = false
+      return
+    }
+    categories[category.id] = { priceKopecks, limit: count }
   }
 
   const isEdit = editingId !== null
@@ -211,9 +240,17 @@ form.addEventListener('submit', async submit => {
     if (ticketLimit < ticketsSold) {
       throw new EventChangeError('Лимит не может быть меньше числа уже оформленных билетов: ' + ticketsSold + '.')
     }
+    if (existing) {
+      for (const offer of Object.values(ticketOffers(existing))) {
+        if (categories[offer.id].limit < offer.sold) {
+          throw new EventChangeError(offer.name + ': лимит не может быть меньше уже оформленного количества (' + offer.sold + ').')
+        }
+      }
+    }
     const uploadedPoster = poster === undefined ? existing?.uploadedPoster : poster
     const event = { ...existing, id, name, date, venue, published: existing?.published ?? false,
-      uploadedPoster, priceKopecks, ticketLimit, ticketsSold, demoOrders: existing?.demoOrders ?? [] }
+      uploadedPoster, priceKopecks: categories.floor.priceKopecks, ticketCategories: categories,
+      ticketLimit, ticketsSold, demoOrders: existing?.demoOrders ?? [] }
     return existing ? current.map(item => item.id === id ? event : item) : [event, ...current]
   }, isEdit ? 'Изменения сохранены.' : 'Черновик создан.', error)
   saveButton.disabled = false

@@ -116,15 +116,15 @@
                class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
       </label>
       <label class="block text-sm font-semibold">
-        Цена билета, ₽
-        <input name="ticketPrice" type="number" inputmode="decimal" required min="0" max="99999999.99" step="0.01"
-               class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
-      </label>
-      <label class="block text-sm font-semibold">
-        Лимит билетов
+        Общий лимит входных билетов
         <input name="ticketLimit" type="number" inputmode="numeric" required min="0" step="1"
                class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-3 focus-visible:outline-2 focus-visible:outline-[#ff5055]">
       </label>
+      <fieldset>
+        <legend class="text-sm font-bold">Цены и лимиты по зонам</legend>
+        <p class="mt-1 text-xs text-white/75">Митгрит учитывается отдельно от входных билетов.</p>
+        <div id="event-ticket-categories" class="mt-2 space-y-2"></div>
+      </fieldset>
       <div>
         <label for="event-poster-upload" class="block text-sm font-semibold">Постер</label>
         <input id="event-poster-upload" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="poster-help"
@@ -146,6 +146,27 @@
       </div>
     </form>
   </dialog>
+
+  <template id="event-ticket-category">
+    <div class="border border-white/20 p-2.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-1">
+        <p data-category-name class="text-sm font-semibold"></p>
+        <p data-category-sold class="text-xs text-white/70"></p>
+      </div>
+      <div class="mt-2 grid grid-cols-2 gap-2">
+        <label class="min-w-0 text-xs text-white/80">
+          Цена, ₽
+          <input data-category-price type="number" inputmode="decimal" required min="0" max="99999999.99" step="0.01"
+                 class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-2 text-sm focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+        </label>
+        <label class="min-w-0 text-xs text-white/80">
+          Лимит
+          <input data-category-limit type="number" inputmode="numeric" required min="0" step="1"
+                 class="mt-1 block min-h-11 w-full border border-white/25 bg-[#100f10] px-2 text-sm focus-visible:outline-2 focus-visible:outline-[#ff5055]">
+        </label>
+      </div>
+    </div>
+  </template>
 
   <script type="module" src="{{ href_root }}src/organizer.js"></script>
 {% endblock %}

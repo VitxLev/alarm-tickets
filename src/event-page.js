@@ -1,4 +1,5 @@
-import { eventPoster, readEvents, ticketsRemaining, watchEvents } from './event-store.js'
+import { eventPoster, readEvents, watchEvents } from './event-store.js'
+import { admissionPrice, availableAdmissionCount } from './ticket-options.js'
 import { formatTicketPrice } from './ticket-price.js'
 
 const details = document.getElementById('event-details')
@@ -15,13 +16,13 @@ function setText(id, value) {
 function renderEvent() {
   const event = readEvents().find(item => item.id === eventId && item.published)
   const changed = event?.name !== currentEvent?.name || event?.date !== currentEvent?.date ||
-    event?.venue !== currentEvent?.venue || event?.priceKopecks !== currentEvent?.priceKopecks
+    event?.venue !== currentEvent?.venue
   currentEvent = event
   if (changed && dialog.open) dialog.close()
 
   details.hidden = !event
   unavailable.hidden = Boolean(event)
-  const remaining = event ? ticketsRemaining(event) : 0
+  const remaining = event ? availableAdmissionCount(event) : 0
   buyButton.disabled = remaining === 0
   document.title = (event?.name ?? 'Событие недоступно') + ' — Alarm Tickets'
   if (!event) return
@@ -29,7 +30,7 @@ function renderEvent() {
   for (const field of ['name', 'date', 'venue', 'kind', 'age', 'address']) {
     setText('event-' + field, event[field])
   }
-  setText('event-price', formatTicketPrice(event.priceKopecks))
+  setText('event-price', formatTicketPrice(admissionPrice(event)))
   setText('event-remaining', remaining)
   setText('buy-ticket-label', remaining === 0 ? 'Билетов нет' : 'Купить билет')
   document.getElementById('event-category').hidden = !event.kind

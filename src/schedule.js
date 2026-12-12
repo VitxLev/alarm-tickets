@@ -1,5 +1,6 @@
 import { eventPath, eventPoster, readEvents, watchEvents } from './event-store.js'
 import { formatTicketPrice } from './ticket-price.js'
+import { admissionPrice } from './ticket-options.js'
 
 const list = document.getElementById('schedule-events')
 const empty = document.getElementById('schedule-empty')
@@ -13,7 +14,7 @@ function renderSchedule() {
       element.textContent = event[field] ?? ''
       element.hidden = !event[field]
     }
-    card.querySelector('[data-field="price"]').textContent = formatTicketPrice(event.priceKopecks) + ' за билет'
+    card.querySelector('[data-field="price"]').textContent = 'от ' + formatTicketPrice(admissionPrice(event))
 
     const poster = eventPoster(event, list.dataset.root)
     if (poster) {

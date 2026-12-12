@@ -1,5 +1,4 @@
-import { seatsPerRow } from './hall-seats.js'
-import { optionPrice, seatZones } from './ticket-options.js'
+import { seatsPerRow, seatZoneId, seatZones } from './ticket-options.js'
 import { formatTicketPrice } from './ticket-price.js'
 
 export function createSeatPicker(onSelect) {
@@ -36,20 +35,28 @@ export function createSeatPicker(onSelect) {
     return group.querySelector('[data-zone-price]')
   })
 
-  return function renderSeats(occupied, selected, max, busy, basePrice) {
+  return function renderSeats(occupied, selected, max, busy, offers) {
     seatZones.forEach((zone, index) => {
-      priceLabels[index].textContent = formatTicketPrice(optionPrice(basePrice, zone.percent))
+      const offer = offers[zone.id]
+      priceLabels[index].textContent = formatTicketPrice(offer.priceKopecks) + ' · осталось ' + offer.remaining
     })
+    const selectedByZone = new Map()
+    for (const seat of selected) {
+      const zone = seatZoneId(seat)
+      selectedByZone.set(zone, (selectedByZone.get(zone) ?? 0) + 1)
+    }
     for (const [seat, { row, index, button }] of buttons) {
       const taken = occupied.has(seat)
       button.toggleAttribute('data-booked', taken)
       button.setAttribute('aria-label', 'Ряд ' + row + ', место ' + index + (taken ? ' (занято)' : ''))
       button.setAttribute('aria-pressed', String(selected.has(seat)))
-      button.disabled = busy || taken || (!selected.has(seat) && selected.size >= max)
+      const zone = seatZoneId(seat)
+      const zoneFull = (selectedByZone.get(zone) ?? 0) >= offers[zone].remaining
+      button.disabled = busy || taken || (!selected.has(seat) && (selected.size >= max || zoneFull))
     }
 
     selection.textContent = selected.size
       ? 'Выбрано: ' + [...selected].sort().join(', ')
-      : occupied.size === buttons.size ? 'Свободных мест на схеме нет.' : 'Выберите свободные места.'
+      : seatZones.every(zone => offers[zone.id].remaining === 0) || occupied.size === buttons.size ? 'Свободных мест на схеме нет.' : 'Выберите свободные места.'
   }
 }

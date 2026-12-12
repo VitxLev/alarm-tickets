@@ -2,7 +2,7 @@ import { getCurrentEvent, mountEventPage } from './event-page.js'
 import { changeEvents, EventChangeError, ticketsRemaining } from './event-store.js'
 import { bookedSeats, seatLabel } from './hall-seats.js'
 import { createSeatPicker } from './seat-picker.js'
-import { meetPrice, orderOptions, orderTotal } from './ticket-options.js'
+import { availableAdmissionCount, orderOptions, orderTotal, seatZoneId, seatZones, ticketOffers } from './ticket-options.js'
 import { formatTicketPrice } from './ticket-price.js'
 import { drawTicketQr } from './ticket-qr.js'
 
@@ -34,16 +34,18 @@ let checkoutVersion = 0
 function updateTotal() {
   const event = getCurrentEvent()
   if (!event) return
+  const offers = ticketOffers(event)
   const seats = mode.value === 'seats' ? [...selectedSeats] : []
   const count = mode.value === 'seats' ? seats.length : Number(quantity.value)
-  const meetCount = Math.min(count, Number(meet.value))
+  const maxMeet = Math.min(count, offers.meet.remaining)
+  const meetCount = Math.min(maxMeet, Number(meet.value))
   for (const option of meet.options) {
-    option.hidden = Number(option.value) > count
+    option.hidden = Number(option.value) > maxMeet
     option.disabled = option.hidden
   }
   meet.value = String(meetCount)
-  meet.disabled = !count || confirming
-  const lines = orderOptions(event.priceKopecks, count, seats, meetCount)
+  meet.disabled = !maxMeet || confirming
+  const lines = orderOptions(offers, count, seats, meetCount)
   total.value = formatTicketPrice(orderTotal({ lines, quantity: count, unitPriceKopecks: event.priceKopecks }))
   breakdown.replaceChildren(...lines.map(line => {
     const item = document.createElement('li')
@@ -54,13 +56,20 @@ function updateTotal() {
 
 function updateAvailability() {
   const event = getCurrentEvent()
-  const remaining = event ? ticketsRemaining(event) : 0
+  if (!event) return
+  const offers = ticketOffers(event)
+  const remaining = availableAdmissionCount(event, offers)
   const maxQuantity = Math.min(remaining, quantity.options.length)
-  const occupied = event ? bookedSeats(event) : new Set()
+  const maxFloor = Math.min(maxQuantity, offers.floor.remaining)
+  const occupied = bookedSeats(event)
   const selectingSeats = mode.value === 'seats'
   const previousCount = selectedSeats.size
+  const keptByZone = new Map()
   for (const seat of selectedSeats) {
-    if (occupied.has(seat)) selectedSeats.delete(seat)
+    const zone = seatZoneId(seat)
+    const kept = keptByZone.get(zone) ?? 0
+    if (occupied.has(seat) || kept >= offers[zone].remaining) selectedSeats.delete(seat)
+    else keptByZone.set(zone, kept + 1)
   }
   for (const seat of [...selectedSeats].slice(maxQuantity)) selectedSeats.delete(seat)
   if (dialog.open && !form.hidden && selectingSeats && selectedSeats.size < previousCount) {
@@ -69,15 +78,19 @@ function updateAvailability() {
 
   const selected = Number(quantity.value) || 1
   for (const option of quantity.options) {
-    option.hidden = Number(option.value) > maxQuantity
+    option.hidden = Number(option.value) > maxFloor
     option.disabled = option.hidden
   }
-  quantity.value = maxQuantity ? String(Math.min(selected, maxQuantity)) : ''
+  quantity.value = maxFloor ? String(Math.min(selected, maxFloor)) : ''
   document.getElementById('ticket-seat-panel').hidden = !selectingSeats
   document.getElementById('ticket-quantity-panel').hidden = selectingSeats
-  renderSeats(occupied, selectedSeats, maxQuantity, confirming, event?.priceKopecks ?? 0)
-  quantity.disabled = selectingSeats || maxQuantity === 0 || confirming
-  confirmButton.disabled = confirming || maxQuantity === 0 || (selectingSeats && selectedSeats.size === 0)
+  renderSeats(occupied, selectedSeats, maxQuantity, confirming, offers)
+  quantity.disabled = selectingSeats || maxFloor === 0 || confirming
+  confirmButton.disabled = confirming || (selectingSeats ? selectedSeats.size === 0 : maxFloor === 0)
+  document.getElementById('ticket-unit-price').textContent =
+    formatTicketPrice(offers.floor.priceKopecks) + ' · осталось ' + Math.min(offers.floor.remaining, remaining)
+  document.getElementById('ticket-meet-price').textContent =
+    offers.meet.remaining ? '+ ' + formatTicketPrice(offers.meet.priceKopecks) + ' · осталось ' + offers.meet.remaining : 'Мест нет'
   document.getElementById('ticket-available').textContent =
     remaining ? 'Осталось билетов: ' + remaining : 'Билеты закончились.'
   updateTotal()
@@ -98,18 +111,18 @@ form.addEventListener('change', event => {
 
 buyButton.addEventListener('click', () => {
   const event = getCurrentEvent()
-  if (!event || ticketsRemaining(event) === 0) return
+  if (!event || availableAdmissionCount(event) === 0) return
   checkoutVersion += 1
   ticket = null
   form.reset()
+  const offers = ticketOffers(event)
+  if (seatZones.every(zone => offers[zone.id].remaining === 0)) mode.value = 'general'
   selectedSeats.clear()
   title.textContent = 'Демо покупки'
   confirmation.hidden = true
   form.hidden = false
   downloadLink.hidden = true
   showError('')
-  document.getElementById('ticket-unit-price').textContent = formatTicketPrice(event.priceKopecks)
-  document.getElementById('ticket-meet-price').textContent = '+ ' + formatTicketPrice(meetPrice(event.priceKopecks))
   updateAvailability()
   dialog.showModal()
 })
@@ -134,7 +147,7 @@ form.addEventListener('submit', async (event) => {
   const meetCount = Number(meet.value)
   if (confirming || !selectedEvent || !Number.isInteger(count) || count < 1 || count > quantity.options.length) return
   if (!Number.isInteger(meetCount) || meetCount < 0 || meetCount > count) return
-  const lines = orderOptions(selectedEvent.priceKopecks, count, seats, meetCount)
+  const lines = orderOptions(ticketOffers(selectedEvent), count, seats, meetCount)
   const version = checkoutVersion
   const { name: eventName, date: eventDate, venue: eventVenue } = selectedEvent
   confirming = true
@@ -156,12 +169,21 @@ form.addEventListener('submit', async (event) => {
     await changeEvents(events => {
       if (!dialog.open || version !== checkoutVersion) return events
       const latest = events.find(item => item.id === selectedEvent.id && item.published)
-      if (!latest || latest.priceKopecks !== selectedEvent.priceKopecks ||
-          latest.name !== eventName || latest.date !== eventDate || latest.venue !== eventVenue) {
+      if (!latest || latest.name !== eventName || latest.date !== eventDate || latest.venue !== eventVenue) {
         throw new EventChangeError('Данные события изменились. Откройте оформление заново.')
       }
       if (ticketsRemaining(latest) < count) {
         throw new EventChangeError('Билетов на это количество уже не хватает. Проверьте остаток.')
+      }
+      const offers = ticketOffers(latest)
+      for (const line of lines) {
+        const offer = offers[line.category]
+        if (offer.priceKopecks !== line.unitPriceKopecks) {
+          throw new EventChangeError('Цена изменилась. Проверьте новую сумму и подтвердите заказ ещё раз.')
+        }
+        if (line.quantity > offer.remaining) {
+          throw new EventChangeError(offer.name + ': на это количество уже не хватает мест.')
+        }
       }
       const occupied = bookedSeats(latest)
       if (seats.some(seat => occupied.has(seat))) {
